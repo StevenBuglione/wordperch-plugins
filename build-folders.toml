@@ -1,2 +1,12 @@
 [plugins]
+"openlibrary" = "open-library"
+"s3-storage" = "s3-storage"
 "wikipedia" = "wikipedia"
+"wordperch-antigravity" = "harnesses/antigravity"
+"wordperch-claude" = "harnesses/claude"
+"wordperch-codex" = "harnesses/codex"
+"wordperch-kavita" = "kavita"
+"wordperch-music-files" = "music-files"
+"wordperch-opencode" = "harnesses/opencode"
+"wordperch-realtime" = "voice-agents/realtime"
+"wordperch-stump" = "stump"

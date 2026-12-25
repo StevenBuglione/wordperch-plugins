@@ -1,0 +1,10 @@
+{
+  "about": "Where the WebAssembly Open Library plugin (plugins/open-library, #269) answers cases.json, the recorded vectors, differently by design. Each entry names a case and replaces those of its fields; every other case and field must match cases.json exactly.",
+  "differences": [
+    {
+      "case": "not JSON",
+      "why": "Keeping a 200 answer before reading it would let an answer that isn't JSON fail that book's lookups for the cache's 30 days. The plugin keeps only an answer it could read, and fetches again in place of a cached answer it can't read.",
+      "stored": []
+    }
+  ]
+}

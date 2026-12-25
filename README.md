@@ -2,7 +2,7 @@
 
 Official plugins for [WordPerch](https://github.com/StevenBuglione/wordperch) and a reference for independent publishers running their own signed catalogs.
 
-**Under development.** The existing collection still ships with the WordPerch server. This repository has no production registry or released packages yet.
+The server ships a pinned offline copy of this collection. Git tracks the source, listings and locks here. The release channel locks remain empty until a production release is authorized.
 
 The [implementation plan](docs/implementation.md) covers independent releases, private catalogs, verified updates and rollback. The server runs WebAssembly components. Only a harness launching a native program needs a local Podman image. No prebuilt vendor images belong here.
 
@@ -37,11 +37,29 @@ The sample builds a new provider using an isolated Cargo home and synthetic cont
 
 [Rehearse a signed catalog on loopback](docs/local-registry.md) with the sample provider and disposable keys.
 
-## Wikipedia pilot
+## The collection
 
-The [original implementation and its history](https://github.com/StevenBuglione/wordperch/tree/75f1b8b1e/plugins/wikipedia) are in WordPerch. Core remains authoritative during this comparison. Run `nix build --offline .#plugin-wikipedia` to test and pack the independent source, or `nix build --offline .#shelf` to include the signed-catalog inputs. Compare the digest of `result/wikipedia.wasm` to the reviewed component before testing an update. The pilot matches the bundled component at SHA-256 `39cf289592c86d4d70a334cd5397a34e43e648af707abec3e1d6631f89f4d698`.
+Run `nix build --offline .#plugin-wikipedia` for one plugin or `nix build --offline .#shelf` for every plugin in [shelf order](shelf.toml). Nix formats, lints, tests and packs the components. Each folder owns its manifest and listing. [Build folders](build-folders.toml) retain the original source paths during compilation for byte reproducibility. See the [original history](https://github.com/StevenBuglione/wordperch/tree/797e47bc5/plugins).
 
-The [isolated integration check](https://github.com/StevenBuglione/wordperch/blob/main/tests/integration/plugin_registry.py) takes the independent package via `WORDPERCH_TEST_WIKIPEDIA`. It generates a local test revision and disposable signing identities. Neither the revision nor those identities are for distribution.
+| Package | Version | Role | Execution |
+| --- | --- | --- | --- |
+| [wordperch-codex](plugins/wordperch-codex) | 1.2.0 | ChatGPT | Wasm adapter, local program build |
+| [wordperch-claude](plugins/wordperch-claude) | 1.1.3 | Claude | Wasm adapter, local program build |
+| [wordperch-opencode](plugins/wordperch-opencode) | 1.0.2 | OpenRouter / API keys | Wasm adapter, local program build |
+| [wordperch-antigravity](plugins/wordperch-antigravity) | 1.1.7 | Antigravity (off by default) | Wasm adapter, local program build |
+| [wordperch-stump](plugins/wordperch-stump) | 1.0.0 | Stump | Wasm |
+| [openlibrary](plugins/openlibrary) | 2.1.0 | Open Library | Wasm |
+| [wikipedia](plugins/wikipedia) | 1.0.0 | Wikipedia | Wasm |
+| [wordperch-music-files](plugins/wordperch-music-files) | 1.0.0 | Music files | Wasm |
+| [wordperch-kavita](plugins/wordperch-kavita) | 1.1.0 | Kavita | Wasm |
+| [s3-storage](plugins/s3-storage) | 1.0.1 | S3 storage | Wasm |
+| [wordperch-realtime](plugins/wordperch-realtime) | 1.1.0 | Your own voice service | Wasm |
+
+All eleven packages retain the same file bytes, permissions and versions as the pre-transfer shelf. `tools/contracts /new/directory` exports manifests, reason strings and three synthetic protocol peers for the host’s isolated tests. The host verifies those vectors and the locked shelf during an update. Native agents never run during a collection build.
+
+## Check an independent update
+
+https://github.com/StevenBuglione/wordperch/blob/main/tests/integration/plugin_registry.py) takes the independent package via `WORDPERCH_TEST_WIKIPEDIA`. It generates a local test revision and disposable signing identities. Neither the revision nor those identities are for distribution.
 
 ## Keep an independent offline copy
 

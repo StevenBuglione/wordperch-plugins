@@ -1,0 +1,7 @@
+category = "LIBRARIES"
+icon = "kavita"
+name = "Kavita"
+summary = "Read the books on your Kavita server"
+gets = ["Your Kavita library beside your other books", "Each reader sees what their own Kavita account allows"]
+know = ["It works with Kavita 0.9.1.4 and needs an administrator's API key from it.", "Add the library under Libraries once this is installed."]
+sees = ["The books, covers and reading lists on the Kavita server you connect"]

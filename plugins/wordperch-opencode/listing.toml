@@ -1,0 +1,7 @@
+category = "AI"
+icon = "openrouter"
+name = "OpenRouter / API keys"
+summary = "Free and paid models with your own key"
+gets = ["Explanations, chats, recaps and quizzes from many models", "Free models that never spend from your key"]
+know = ["Each reader adds their own OpenRouter key.", "Free models may keep and use what you send to improve their service."]
+sees = ["Your question and the passages it needs"]

@@ -1,0 +1,7 @@
+category = "VOICES"
+icon = "voice_service"
+name = "Your own voice service"
+summary = "Talk about your books through a voice server you choose"
+gets = ["Live voice conversations about what you're reading"]
+know = ["You need a voice server of your own, or an account with a compatible voice service.", "Enter its address and key under Live voice."]
+sees = ["What you say or type, and the passage on your screen"]

@@ -1,0 +1,7 @@
+category = "BOOK_DETAILS"
+icon = "open_library"
+name = "Open Library"
+summary = "Publication years, subjects and page counts, and who wrote what"
+gets = ["Suggested details for books that are missing them", "First publication year, subjects and page count on a book's page", "Finds out which author wrote a book, so that other sources can say more about them"]
+know = ["It is free and needs no account."]
+sees = ["The titles, ISBNs and authors of your books, which it sends to openlibrary.org"]

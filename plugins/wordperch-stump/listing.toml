@@ -1,0 +1,7 @@
+category = "LIBRARIES"
+icon = "stump"
+name = "Stump"
+summary = "Read the books on your Stump server"
+gets = ["Your Stump library beside your other books"]
+know = ["It works with Stump 0.1.16 and needs a personal API key from it.", "Add the library under Libraries once this is installed."]
+sees = ["The books and folders on the Stump server you connect"]

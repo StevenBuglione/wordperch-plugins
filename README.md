@@ -57,3 +57,5 @@ Record the printed lock digest in a separate trusted location. Transfer the snap
 Keep the last working directory until verification and activation finish. The archive covers the plugin shelf only. Save reader state and protected server keys separately with the server backup tools. A mirror outage does not require clearing an installation. No program, account or OCI credentials belong in a shelf.
 
 [Check the translator against a synthetic program transcript](docs/qualification.md) before proposing a native update.
+
+[Verify and recover a local channel mirror](docs/promotion.md) using existing signed objects.

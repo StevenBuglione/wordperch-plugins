@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Verify and mirror a signed channel between disposable loopback registries."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+
+def local(text):
+    if not re.fullmatch(r"127\.0\.0\.1:[1-9][0-9]{0,4}", text) or int(text.split(":")[1]) > 65535:
+        raise argparse.ArgumentTypeError("Use a loopback Distribution registry with an explicit port")
+    return text
+
+
+def checked(host, address, policy, folder):
+    result = folder / "verified"
+    result.unlink(missing_ok=True)
+    env = os.environ | {"WP_PROMOTION_SOURCE": address, "WP_PROMOTION_TRUST": str(policy),
+                        "WP_PROMOTION_RESULT": str(result)}
+    subprocess.run([host / "tools/dev/cargo", "nextest", "run", "--locked", "-p", "wordperch-plugins",
+                    "--test", "promotion", "--run-ignored", "only"], cwd=host, env=env, check=True)
+    return json.loads(result.read_text())
+
+
+def mirror(args, folder):
+    source = f"{args.source}/{args.repository}:{args.tag}"
+    state = checked(args.host, source, args.policy, folder)
+    pin = state["digest"]
+    if args.digest != pin:
+        raise SystemExit("The reviewed channel changed")
+    if args.record.exists():
+        previous = json.loads(args.record.read_text())
+        if state["channel"] != previous["channel"] or state["serial"] < previous["serial"]:
+            raise SystemExit("Channel name or serial does not follow the local checkpoint")
+        if state["serial"] == previous["serial"] and previous != state:
+            raise SystemExit("An existing serial cannot be replaced")
+
+    def oras(*command):
+        subprocess.run(["oras", *command], check=True, cwd=folder,
+                       env={"PATH": os.environ["PATH"], "HOME": str(folder), "DOCKER_CONFIG": str(folder)})
+
+    def copy(locator):
+        repo, digest = locator.split("@")
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise SystemExit("Unpinned artifact")
+        tag = "keep-" + digest[7:]
+        copy_args = ["--from-plain-http", "--to-plain-http", f"{args.source}/{locator}", f"{args.mirror}/{repo}:{tag}"]
+        oras("cp", *copy_args)
+        oras("cp", "-r", *copy_args)
+        return f"{args.mirror}/{repo}:{tag}"
+
+    for asset in state["objects"]:
+        copy(asset)
+    staged = copy(f"{args.repository}@{pin}")
+    if checked(args.host, staged, args.policy, folder) != state:
+        raise SystemExit("Destination closure differs")
+    tmp = folder / "checkpoint"
+    tmp.write_text(json.dumps(state, sort_keys=True, indent=2) + "\n")
+    tmp.replace(args.record)
+    oras("tag", "--plain-http", f"{args.mirror}/{args.repository}@{pin}", args.tag)
+    if checked(args.host, f"{args.mirror}/{args.repository}:{args.tag}", args.policy, folder) != state:
+        raise SystemExit("Visible channel changed during promotion")
+    print(f"Verified {len(state['objects'])} artifacts and {pin} at both origins")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ("source", "mirror"):
+        parser.add_argument("--" + flag, type=local, required=True)
+    for flag in ("host", "policy", "record"):
+        parser.add_argument("--" + flag, type=lambda p: Path(p).resolve(), required=True)
+    for flag in ("repository", "tag", "digest"):
+        parser.add_argument("--" + flag, required=True)
+    args = parser.parse_args()
+    if args.source == args.mirror or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)+", args.repository):
+        parser.error("Select two registries and one namespaced repository")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,127}", args.tag):
+        parser.error("Expected a local channel tag")
+    with args.record.with_name(args.record.name + ".lck").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with tempfile.TemporaryDirectory(dir=args.record.parent) as scratch:
+            mirror(args, Path(scratch))
+
+
+if __name__ == "__main__":
+    main()

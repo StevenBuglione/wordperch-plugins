@@ -4,7 +4,7 @@ Official plugins for [WordPerch](https://github.com/StevenBuglione/wordperch) an
 
 The server ships a pinned offline copy of this collection. Git tracks the source, listings and locks here. The release channel locks remain empty until a production release is authorized.
 
-The [implementation plan](docs/implementation.md) covers independent releases, private catalogs, verified updates and rollback. The server runs WebAssembly components. Only a harness launching a native program needs a local Podman image. No prebuilt vendor images belong here.
+See the [verification matrix](docs/verification.md) for the tested revisions and remaining release checks. The [implementation plan](docs/implementation.md) covers independent releases, private catalogs, verified updates and rollback. The server runs WebAssembly components. Only a harness launching a native program needs a local Podman image. No prebuilt vendor images belong here.
 
 ## Delivery
 
@@ -39,7 +39,7 @@ The sample builds a new provider using an isolated Cargo home and synthetic cont
 
 ## The collection
 
-Run `nix build --offline .#plugin-wikipedia` for one plugin or `nix build --offline .#shelf` for every plugin in [shelf order](shelf.toml). Nix formats, lints, tests and packs the components. Each folder owns its manifest and listing. [Build folders](build-folders.toml) retain the original source paths during compilation for byte reproducibility. See the [original history](https://github.com/StevenBuglione/wordperch/tree/797e47bc5/plugins).
+Run `nix build --offline --no-link --print-build-logs .#validate` to check the repository manifest and each plugin ID against the pinned SDK. Use `nix build --offline .#plugin-wikipedia` for one plugin or `nix build --offline .#shelf` for every plugin in [shelf order](shelf.toml). Nix formats, lints, tests and packs the components. Each folder owns its manifest and listing. [Build folders](build-folders.toml) retain the original source paths during compilation for byte reproducibility. See the [original history](https://github.com/StevenBuglione/wordperch/tree/797e47bc5/plugins).
 
 | Package | Version | Role | Execution |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ All eleven packages retain the same file bytes, permissions and versions as the 
 
 ## Check an independent update
 
-https://github.com/StevenBuglione/wordperch/blob/main/tests/integration/plugin_registry.py) takes the independent package via `WORDPERCH_TEST_WIKIPEDIA`. It generates a local test revision and disposable signing identities. Neither the revision nor those identities are for distribution.
+[The WordPerch integration test](https://github.com/StevenBuglione/wordperch/blob/main/tests/integration/plugin_registry.py) takes the independent package via `WORDPERCH_TEST_WIKIPEDIA`. It generates a local test revision and disposable signing identities. Neither the revision nor those identities are for distribution.
 
 ## Keep an independent offline copy
 

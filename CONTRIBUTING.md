@@ -12,9 +12,10 @@ Use `tools/sdk` to import the exact archive recorded in `sdk.lock`. See the [pri
 
 The collection builder reads plugin folders under `plugins/<id>`. Each manifest owns its identity, version and permissions. `build-folders.toml` maps each ID to its original crate folder. The temporary build layout preserves file names embedded by Rust, including paths from the dependency cache. Never put a private path in that file. The builder checks each ID and rejects symlinks and duplicate paths.
 
-Once a plugin source is present, use these commands in a clean clone with the pinned SDK imported.
+Use these commands in a clean clone with the pinned SDK imported. The first checks the repository with the SDK CLI in an isolated directory. It creates a temporary project under the verified SDK and validates the collection's actual manifest and plugin folders there. The SDK's bare `repo validate` command is for projects initialized inside the extracted kit.
 
 ```bash
+cat "$(nix build --offline --no-link --print-out-paths .#validate)"
 nix build --offline --no-link --print-out-paths .#collection
 nix build --offline --no-link --print-out-paths .#plugin-wikipedia
 ```

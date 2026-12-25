@@ -30,16 +30,34 @@
           install -Dm755 sdk/cli/target/debug/wordperch-plugin "$out/bin/wordperch-plugin"
         '';
       };
+      sources = pkgs: pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [
+          ./Cargo.toml ./Cargo.lock ./clippy.toml ./rustfmt.toml ./build-folders.toml ./repository.json
+          ./plugins ./shelf.toml ./policy/blocked.json ./tools/build-collection ./tools/shelf
+        ];
+      };
+      validate = pkgs: pkgs.runCommandLocal "wordperch-plugin-manifests" {
+        nativeBuildInputs = [ (compile pkgs) ];
+      } ''
+        tar -xzf ${archive pkgs} ./sdk.toml ./SHA256SUMS
+        wordperch-plugin repo init review
+        cp ${./repository.json} review/repository.json
+        cp -r ${./plugins}/. review/plugins/
+        cd review
+        wordperch-plugin repo validate > "$out"
+      '';
       collection = pkgs: args: import ./collection.nix ({
         inherit pkgs;
         archive = archive pkgs;
         cli = compile pkgs;
-        sources = ./.;
+        sources = sources pkgs;
       } // args);
       shelf = pkgs: pkgs.runCommandLocal "wordperch-offline-shelf" {
         nativeBuildInputs = [ pkgs.python3 ];
       } ''
-        cd ${./.}
+        cat ${validate pkgs}
+        cd ${sources pkgs}
         python3 tools/shelf ${collection pkgs {}} "$out"
       '';
       sample = pkgs: pkgs.stdenv.mkDerivation {
@@ -69,12 +87,14 @@
         sample = sample pkgs;
       } // pkgs.lib.optionalAttrs withSources {
         collection = collection pkgs {};
+        validate = validate pkgs;
         shelf = shelf pkgs;
         lock = collection pkgs { lockOnly = true; };
       } // pkgs.lib.mapAttrs' (id: _: pkgs.lib.nameValuePair "plugin-${id}"
         (collection pkgs { selected = id; })) folders);
       checks = each (pkgs: { community = sample pkgs; } // pkgs.lib.optionalAttrs withSources {
         packages = collection pkgs {};
+        validate = validate pkgs;
         shelf = shelf pkgs;
       });
     };

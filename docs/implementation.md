@@ -1,6 +1,6 @@
 # WordPerch Plugins
 
-**Approved design · Implementation in progress**
+**Approved design · [Implementation and verification record](verification.md)**
 
 Based on [WordPerch main at 89bc06cb5](https://github.com/StevenBuglione/wordperch/tree/89bc06cb59f72077b2b2b6bfe5fff8bb9825c7bd). Track delivery in [WordPerch #397](https://github.com/StevenBuglione/wordperch/issues/397). This describes the target architecture. Check the linked issues for implementation status and test results.
 
@@ -39,7 +39,7 @@ wordperch-plugins/
   flake.nix
   flake.lock
   sdk.lock                  SDK release, digest, WIT and toolchain pins
-  repository.toml           repository ID, display name, artifact paths
+  repository.json           repository ID and publisher
   plugins/
     wikipedia/
       Cargo.toml
@@ -246,17 +246,23 @@ Follow the [Rust domain rules](https://github.com/StevenBuglione/wordperch/blob/
 
 ## 12 · Acceptance checklist
 
-- [ ] A new author can scaffold, test, pack, sign and install from a separate repository using documented release tools. No access to official publishing credentials.
-- [ ] With Podman absent, all seven current non-harness packages pass their applicable synthetic tests and no container process or socket is touched. A native harness explains the missing prerequisite.
-- [ ] The developer and admin paths work with a local disposable Distribution registry, authenticated Zot and an explicitly authorized hosted staging repository. Verify signature discovery, missing evidence, tag changes, unauthorized scopes and registry garbage collection.
-- [ ] A fresh install can use the offline shelf without Git or network access. A migrated server retains grants, settings, reader choices, notes, checkpoints, library access and sign-in identity. Test recovery from a real backup format using synthetic state.
-- [ ] A community catalog cannot impersonate a bundled ID or replace an installed origin. Exercise source removal, mirror failover, key rollover and a blocked rollback.
-- [ ] A stale approval, modified permission, digest mismatch, unsigned recipe, unsupported API, stale evidence, missing platform or unapproved terms stops activation.
-- [ ] Kill the process at every durable stage. Verify that resuming or cancelling leaves one coherent active release and no silent second installation.
-- [ ] Qualify both a recipe-only update and a translator-only update. Deliberately break model discovery, cancellation and voice interruption. Verify the previous working pair survives.
+The [verification record](verification.md) maps the design to the shipped code and the local checks. Hosted qualification has moved to [#406](https://github.com/StevenBuglione/wordperch/issues/406). The checks below separate implementation from production signing, hardware support and provider availability.
+
+- [x] A new author can scaffold, test, pack, sign and install from a separate repository using documented release tools. No access to official publishing credentials.
+- [x] With Podman absent, all seven current non-harness packages pass their applicable synthetic tests and no container process or socket is touched. A native harness explains the missing prerequisite.
+- [x] The developer and admin paths work with a local disposable Distribution registry, authenticated Zot and a separate loopback mirror. Verify signature discovery, missing evidence, tag changes, unauthorized scopes and registry garbage collection.
+- [x] A fresh install can use the offline shelf without Git or network access. A migrated server retains grants, settings, reader choices, notes, checkpoints, library access and sign-in identity. Test recovery from a real backup format using synthetic state.
+- [x] A community catalog cannot impersonate a bundled ID or replace an installed origin. Exercise source removal, mirror failover, key rollover and a blocked rollback.
+- [x] A stale approval, modified permission, digest mismatch, unsigned recipe, unsupported API, stale evidence, missing platform or unapproved terms stops activation.
+- [x] Kill the process at every durable stage. Verify that resuming or cancelling leaves one coherent active release and no silent second installation.
+- [x] Qualify both a recipe-only update and a translator-only update. Deliberately break model discovery, cancellation and voice interruption. Verify the previous working pair survives.
 - [ ] Test each advertised architecture on its native runner. Record host commit, SDK, plugin, recipe, helper, platform, tests and evidence digests. Keep hardware and provider limitations explicit.
-- [ ] Rehearse a private catalog without public network access. Rebuild a clean offline shelf from prefetched pinned inputs. Test clock expiry, registry downtime and independent signing-key recovery.
-- [ ] Run the relevant project gates in batches. Include `tools/dev/rust-gate` for core Rust changes and `tools/dev/flutter-review check` plus `tools/dev/flutter-review build` for Flutter work. Keep live installation, public publication and vendor qualification separate.
+- [x] Rehearse a private catalog without public network access. Rebuild a clean offline shelf from prefetched pinned inputs. Test clock expiry, registry downtime and independent signing-key recovery.
+- [x] Run the relevant project gates in batches. Include `tools/dev/rust-gate` for core Rust changes and `tools/dev/flutter-review check` plus `tools/dev/flutter-review build` for Flutter work. Keep live installation, public publication and vendor qualification separate.
+
+### Production qualification
+
+The native runner item applies before publishing any native selection. No architecture has been advertised on a production channel. The checks here used Linux x86-64 and synthetic programs. ARM64 and live account tests remain unqualified.
 
 ### Tracking
 

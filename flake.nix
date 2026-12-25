@@ -30,6 +30,12 @@
           install -Dm755 sdk/cli/target/debug/wordperch-plugin "$out/bin/wordperch-plugin"
         '';
       };
+      collection = pkgs: args: import ./collection.nix ({
+        inherit pkgs;
+        archive = archive pkgs;
+        cli = compile pkgs;
+        sources = ./.;
+      } // args);
       sample = pkgs: pkgs.stdenv.mkDerivation {
         name = "wordperch-community-sample";
         src = archive pkgs;
@@ -49,11 +55,19 @@
           install -Dm644 "$CARGO_TARGET_DIR/wordperch/sample-provider.wasm" "$out/sample-provider.wasm"
         '';
       };
+      withSources = builtins.pathExists ./build-folders.toml;
+      folders = if withSources then (builtins.fromTOML (builtins.readFile ./build-folders.toml)).plugins else {};
     in {
       packages = each (pkgs: {
         cli = compile pkgs;
         sample = sample pkgs;
+      } // pkgs.lib.optionalAttrs withSources {
+        collection = collection pkgs {};
+        lock = collection pkgs { lockOnly = true; };
+      } // pkgs.lib.mapAttrs' (id: _: pkgs.lib.nameValuePair "plugin-${id}"
+        (collection pkgs { selected = id; })) folders);
+      checks = each (pkgs: { community = sample pkgs; } // pkgs.lib.optionalAttrs withSources {
+        packages = collection pkgs {};
       });
-      checks = each (pkgs: { community = sample pkgs; });
     };
 }

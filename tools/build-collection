@@ -1,0 +1,74 @@
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import os
+import re
+import shutil
+import subprocess
+import tomllib
+
+
+def run(*command):
+    subprocess.run(command, check=True)
+
+
+def members():
+    inventory = tomllib.loads(Path("build-folders.toml").read_text())
+    folders = inventory["plugins"]
+    actual = {path.name for path in Path("plugins").iterdir() if path.is_dir()}
+    if actual != set(folders) or len(set(folders.values())) != len(folders):
+        raise ValueError("One build folder is required per plugin ID")
+    packages = {}
+    for name, folder in sorted(folders.items()):
+        if not re.fullmatch(r"[a-z][a-z0-9.-]{1,199}", name) or not re.fullmatch(r"[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?", folder):
+            raise ValueError("Invalid plugin ID or build path")
+        source = Path("plugins", name)
+        if any(path.is_symlink() for path in source.rglob("*")) or source.is_symlink():
+            raise ValueError("A plugin must own all of its source")
+        manifest = json.loads((source / "plugin.json").read_text())
+        if manifest["id"] != name:
+            raise ValueError(f"Expected {name} in {source}")
+        crate = tomllib.loads((source / "Cargo.toml").read_text())["package"]["name"]
+        if not re.fullmatch(r"[a-z][a-z0-9-]+", crate):
+            raise ValueError("Invalid package name")
+        shutil.copytree(source, folder)
+        packages[name] = (crate, folder, manifest)
+    cargo = Path("Cargo.toml")
+    text = cargo.read_text()
+    marker = 'members = ["plugins/*"]'
+    if text.count(marker) != 1:
+        raise ValueError("Missing plugin workspace")
+    cargo.write_text(text.replace(marker, "members = " + json.dumps(sorted(folders.values()))))
+    return packages
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only")
+    parser.add_argument("--lock", action="store_true")
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    packages = members()
+    if args.lock:
+        run("cargo", "generate-lockfile", "--offline")
+        shutil.copyfile("Cargo.lock", args.output / "Cargo.lock")
+        return
+    target = Path(os.environ["CARGO_TARGET_DIR"], "wasm32-unknown-unknown/release")
+    for name in ([args.only] if args.only else packages):
+        crate, folder, manifest = packages[name]
+        package = args.output / f"{name}.wasm"
+        flags = ["--offline", "--locked", "--package", crate]
+        run("cargo", "fmt", "-p", crate, "--check")
+        run("cargo", "clippy", *flags, "--no-deps", "--all-targets", "--", "-D", "warnings")
+        run("cargo", "test", *flags)
+        run("cargo", "build", *flags, "--release", "--target", "wasm32-unknown-unknown")
+        module = target / (crate.replace("-", "_") + ".wasm")
+        run("wordperch-plugin", "pack", module, Path(folder, "plugin.json"), package)
+        run("wordperch-plugin", "check", package)
+        digest = hashlib.sha256(package.read_bytes()).hexdigest()
+        print(name, manifest["version"], digest, flush=True)
+
+
+if __name__ == "__main__":
+    main()

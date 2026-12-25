@@ -5,3 +5,23 @@ Coordinate changes through the [WordPerch board](https://github.com/users/Steven
 Keep each plugin independently versioned. Preserve existing IDs and storage formats. Include synthetic examples, tests for failure cases, and the exact commands and results in your pull request. Explain changes to permissions, licensing, upstream terms and data recipients. Keep rationale in documentation and tests. Rust source follows the [WordPerch conventions](https://github.com/StevenBuglione/wordperch/blob/main/docs/contributing/rust-architecture.md) and contains no comments.
 
 Keep compiled packages outside Git. A reviewed merge grants no permission to sign, publish, spend credits, use an account or deploy. See [Security](SECURITY.md).
+
+## Reproduce a component
+
+Use `tools/sdk` to import the exact archive recorded in `sdk.lock`. See the [private repository walkthrough](templates/repository/README.md) for a smaller project that uses the same CLI.
+
+The collection builder reads plugin folders under `plugins/<id>`. Each manifest owns its identity, version and permissions. `build-folders.toml` maps each ID to its original crate folder. The temporary build layout preserves file names embedded by Rust, including paths from the dependency cache. Never put a private path in that file. The builder checks each ID and rejects symlinks and duplicate paths.
+
+Once a plugin source is present, use these commands in a clean clone with the pinned SDK imported.
+
+```bash
+nix build --offline --no-link --print-out-paths .#collection
+nix build --offline --no-link --print-out-paths .#plugin-wikipedia
+```
+
+Each plugin runs its own formatting, lint, test, component build and package inspection. Native SDK host tests run in the build sandbox. They do not sign in to a service, run a vendor CLI or build a Podman image. Building a translator is one part of qualifying a local agent.
+
+When the workspace membership or dependencies change, regenerate the lock explicitly with
+`nix build --offline --no-link --print-out-paths .#lock` and copy Cargo.lock from that output. Review the diff and rerun the collection check. Do not regenerate the lock during packaging.
+
+A successful build creates no release. Channel selections in `channels/` should contain only reviewed, pinned references. No publishing, verification or curation keys are authorized by the initial policy.

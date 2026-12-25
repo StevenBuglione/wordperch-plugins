@@ -1,0 +1,57 @@
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import tomllib
+
+
+def text(value):
+    return isinstance(value, str) and value.strip() and len(value) <= 1024 and value.isprintable()
+
+
+def item(plugin):
+    if not re.fullmatch(r"[a-z][a-z0-9.-]{1,199}", plugin):
+        raise ValueError("Invalid plugin ID")
+    folder = Path("plugins", plugin)
+    source = folder / "listing.toml"
+    if folder.is_symlink() or source.is_symlink() or not source.is_file():
+        raise ValueError("Every plugin must include its own listing")
+    data = tomllib.loads(source.read_text())
+    strings = {"category", "icon", "name", "summary"}
+    sections = {"gets", "know", "sees"}
+    if set(data) - strings - sections - {"offByDefault"} or not all(text(data.get(k)) for k in strings):
+        raise ValueError(f"Unexpected listing fields for {plugin}")
+    if data["category"] not in {"LIBRARIES", "BOOK_DETAILS", "AI", "VOICES", "OTHER"}:
+        raise ValueError(f"Unknown category for {plugin}")
+    for key in sections:
+        values = data.get(key)
+        if not isinstance(values, list) or not 1 <= len(values) <= 16 or not all(map(text, values)):
+            raise ValueError(f"Expected one or more short lines in {plugin}.{key}")
+    if not isinstance(data.get("offByDefault", False), bool):
+        raise ValueError("Visibility must be a boolean")
+    return {"id": plugin, "file": plugin + ".wasm", **data}
+
+
+def assemble(packages, output):
+    ids = tomllib.loads(Path("shelf.toml").read_text())["items"]
+    declared = tomllib.loads(Path("build-folders.toml").read_text())["plugins"]
+    if len(ids) != len(declared) or set(ids) != set(declared) or not ids:
+        raise ValueError("List every declared plugin once")
+    content = {"format": 1, "items": [item(plugin) for plugin in ids]}
+    output.mkdir()
+    for entry in content["items"]:
+        source = packages / entry["file"]
+        if not source.is_file() or source.is_symlink():
+            raise ValueError(f"Missing artifact for {entry['id']}")
+        shutil.copyfile(source, output / entry["file"])
+    (output / "shelf.json").write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n")
+    shutil.copyfile("policy/blocked.json", output / "blocked.json")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("packages", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    assemble(args.packages, args.output)

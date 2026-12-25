@@ -25,3 +25,9 @@ When the workspace membership or dependencies change, regenerate the lock explic
 `nix build --offline --no-link --print-out-paths .#lock` and copy Cargo.lock from that output. Review the diff and rerun the collection check. Do not regenerate the lock during packaging.
 
 A successful build creates no release. Channel selections in `channels/` should contain only reviewed, pinned references. No publishing, verification or curation keys are authorized by the initial policy.
+
+## Assemble a disconnected installation
+
+Each directory carries a `listing.toml` with category, icon, display name, summary, what the reader gets, what they should know, and what the plugin sees. The optional `offByDefault` flag preserves release visibility. Put each plugin once in `shelf.toml` in display order. The packaging step derives the ID and filename and refuses a missing, duplicated or extra entry. Version and permissions come from the validated component.
+
+Run `nix build --offline --no-link --print-out-paths .#shelf` after importing the pinned SDK. This assembles the exact packages, curated listings and local block list in a fresh Nix output. The server's separate review and pinning step decides which output to ship. Keep the previous shelf for recovery.

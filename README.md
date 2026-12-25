@@ -34,3 +34,5 @@ nix build --offline --no-link --print-out-paths .#cli
 For a disconnected build, prefetch the Nix inputs and toolchain on a connected machine and transfer their closure. Use `tools/sdk /media/archive/wordperch-plugin-sdk-2.8.1.tar.gz` instead of the first command. A fresh clone with a cold Nix store needs connectivity for the initial toolchain download.
 
 The sample builds a new provider using an isolated Cargo home and synthetic contract tests. Its output is `result/sample-provider.wasm`. It needs no Podman, running WordPerch server, account or signing key. This is a local development package. Building it never publishes a package or starts a native agent.
+
+[Rehearse a signed catalog on loopback](docs/local-registry.md) with the sample provider and disposable keys.

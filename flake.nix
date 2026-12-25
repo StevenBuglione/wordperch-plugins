@@ -36,6 +36,12 @@
         cli = compile pkgs;
         sources = ./.;
       } // args);
+      shelf = pkgs: pkgs.runCommandLocal "wordperch-offline-shelf" {
+        nativeBuildInputs = [ pkgs.python3 ];
+      } ''
+        cd ${./.}
+        python3 tools/shelf ${collection pkgs {}} "$out"
+      '';
       sample = pkgs: pkgs.stdenv.mkDerivation {
         name = "wordperch-community-sample";
         src = archive pkgs;
@@ -63,11 +69,13 @@
         sample = sample pkgs;
       } // pkgs.lib.optionalAttrs withSources {
         collection = collection pkgs {};
+        shelf = shelf pkgs;
         lock = collection pkgs { lockOnly = true; };
       } // pkgs.lib.mapAttrs' (id: _: pkgs.lib.nameValuePair "plugin-${id}"
         (collection pkgs { selected = id; })) folders);
       checks = each (pkgs: { community = sample pkgs; } // pkgs.lib.optionalAttrs withSources {
         packages = collection pkgs {};
+        shelf = shelf pkgs;
       });
     };
 }

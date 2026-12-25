@@ -55,3 +55,5 @@ tools/offline restore /path/to/archive "$pin" /path/to/rehearsal
 Record the printed lock digest in a separate trusted location. Transfer the snapshot directory to the other machine, including `shelf.lock` and `objects/`. Use that recorded digest at recovery time. Never obtain it from an untrusted mirror. The standalone SDK CLI can also restore a snapshot without Git or Nix using `wordperch-plugin shelf restore ARCHIVE PIN DESTINATION`.
 
 Keep the last working directory until verification and activation finish. The archive covers the plugin shelf only. Save reader state and protected server keys separately with the server backup tools. A mirror outage does not require clearing an installation. No program, account or OCI credentials belong in a shelf.
+
+[Check the translator against a synthetic program transcript](docs/qualification.md) before proposing a native update.

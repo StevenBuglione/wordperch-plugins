@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Replay an author's declarative transcript on an operator-selected host checkout."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+
+
+def pin(file, maximum):
+    if not file.is_file() or file.stat().st_size > maximum:
+        raise SystemExit("Expected a bounded, regular input file")
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", type=Path, required=True)
+    parser.add_argument("--component", type=Path, required=True)
+    parser.add_argument("--suite", type=Path, required=True)
+    options = parser.parse_args()
+    host = options.host.resolve(strict=True)
+    component = options.component.resolve(strict=True)
+    suite = options.suite.resolve(strict=True)
+    driver = host / "tools/dev/cargo"
+    env = os.environ | {
+        "WORDPERCH_CANDIDATE": str(component),
+        "WORDPERCH_CANDIDATE_SHA256": pin(component, 32 * 1024 * 1024),
+        "WORDPERCH_SCENARIOS": str(suite),
+        "WORDPERCH_SCENARIOS_SHA256": pin(suite, 256 * 1024),
+    }
+    subprocess.run([driver, "nextest", "run", "--locked", "-p", "wordperch-plugins", "--test",
+                    "qualification", "--run-ignored", "only", "--no-tests=fail",
+                    "check_a_publisher_transcript_against_its_actual_candidate"],
+                   cwd=host, env=env, check=True)
+    print(json.dumps({"stage": "publisher-suite", "component": env["WORDPERCH_CANDIDATE_SHA256"],
+                      "suite": env["WORDPERCH_SCENARIOS_SHA256"]}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

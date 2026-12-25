@@ -1,0 +1,119 @@
+{
+  "scenarios": [
+    {
+      "name": "voice-interrupt-and-stop",
+      "operation": "conversation",
+      "initial": [
+        {
+          "write": "initialize"
+        }
+      ],
+      "steps": [
+        {
+          "send": {
+            "line": "{\"id\":1,\"result\":{}}"
+          },
+          "expect": [
+            {
+              "write": "initialized"
+            },
+            {
+              "write": "account/read"
+            }
+          ]
+        },
+        {
+          "send": {
+            "line": "{\"id\":2,\"result\":{\"account\":{\"type\":\"chatgpt\"}}}"
+          },
+          "expect": [
+            {
+              "write": "thread/start"
+            }
+          ]
+        },
+        {
+          "send": {
+            "line": "{\"id\":3,\"result\":{\"thread\":{\"id\":\"t1\"}}}"
+          },
+          "expect": [
+            {
+              "write": "thread/realtime/start"
+            }
+          ]
+        },
+        {
+          "send": {
+            "line": "{\"id\":4,\"result\":{}}"
+          },
+          "expect": []
+        },
+        {
+          "send": {
+            "line": "{\"method\":\"thread/realtime/started\",\"params\":{\"threadId\":\"t1\"}}"
+          },
+          "expect": [
+            "started"
+          ]
+        },
+        {
+          "send": "sample",
+          "expect": [
+            {
+              "write": "appendAudio"
+            }
+          ]
+        },
+        {
+          "send": {
+            "line": "{\"method\":\"thread/realtime/outputAudio/delta\",\"params\":{\"threadId\":\"t1\",\"audio\":{\"data\":\"AQACAA==\",\"sampleRate\":24000,\"numChannels\":1,\"itemId\":\"a\"}}}"
+          },
+          "expect": [
+            {
+              "audio": 1
+            }
+          ]
+        },
+        {
+          "send": "interrupt",
+          "expect": []
+        },
+        {
+          "send": {
+            "line": "{\"method\":\"thread/realtime/outputAudio/delta\",\"params\":{\"threadId\":\"t1\",\"audio\":{\"data\":\"AQACAA==\",\"sampleRate\":24000,\"numChannels\":1,\"itemId\":\"a\"}}}"
+          },
+          "expect": []
+        },
+        {
+          "send": "stop",
+          "expect": [
+            {
+              "write": "thread/realtime/stop"
+            }
+          ]
+        },
+        {
+          "send": {
+            "line": "{\"method\":\"thread/realtime/closed\",\"params\":{\"threadId\":\"t1\"}}"
+          },
+          "expect": [
+            "finished"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "discover-model",
+      "operation": {
+        "model-cache": "{\"models\":[{\"slug\":\"sample-one\",\"display_name\":\"One\",\"visibility\":\"list\",\"priority\":1}]}"
+      },
+      "initial": [
+        {
+          "model": "sample-one"
+        },
+        "finished"
+      ],
+      "steps": []
+    }
+  ]
+}

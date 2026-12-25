@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Prepare a digest-pinned shelf from committed sources or recover a verified copy offline."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import tomllib
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def output(*command):
+    return subprocess.check_output(command, text=True, cwd=ROOT).strip()
+
+
+def build(revision, name):
+    source = f"git+{ROOT.as_uri()}?rev={revision}#{name}"
+    return Path(output("nix", "build", "--offline", "--no-link", "--print-out-paths", source))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    snapshot = commands.add_parser("snapshot", help="print a lock digest for a new offline shelf")
+    snapshot.add_argument("destination", type=Path)
+    snapshot.add_argument("--revision", default="HEAD")
+    restore = commands.add_parser("restore", help="restore a shelf into a fresh directory")
+    restore.add_argument("snapshot", type=Path)
+    restore.add_argument("digest")
+    restore.add_argument("destination", type=Path)
+    args = parser.parse_args()
+    revision = output("git", "rev-parse", "--verify", "--end-of-options", getattr(args, "revision", "HEAD") + "^{commit}")
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        parser.error("Choose a local commit")
+    cli = build(revision, "cli") / "bin/wordperch-plugin"
+    if hasattr(args, "snapshot"):
+        if not re.fullmatch("[0-9a-f]{64}", args.digest):
+            parser.error("Supply the digest pinned separately from the snapshot")
+        subprocess.run([cli, "shelf", "restore", args.snapshot, args.digest, args.destination], check=True)
+    else:
+        sdk = tomllib.loads(output("git", "show", revision + ":sdk.lock"))
+        packages = build(revision, "shelf")
+        subprocess.run([cli, "shelf", "snapshot", packages, revision,
+                        sdk["archive_sha256"], args.destination], check=True)
+
+
+if __name__ == "__main__":
+    main()

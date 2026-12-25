@@ -1,0 +1,7 @@
+category = "AI"
+icon = "claude"
+name = "Claude"
+summary = "Ask about your books with your Claude plan"
+gets = ["Explanations, chats, recaps and quizzes from Claude"]
+know = ["Each reader signs in with their own Claude account. WordPerch charges nothing."]
+sees = ["Your question and the passages it needs"]

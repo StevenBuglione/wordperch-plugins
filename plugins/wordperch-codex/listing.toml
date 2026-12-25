@@ -1,0 +1,7 @@
+category = "AI"
+icon = "chatgpt"
+name = "ChatGPT"
+summary = "Ask about your books with your ChatGPT plan"
+gets = ["Explanations, chats, recaps and quizzes from ChatGPT", "Live voice conversations about what you're reading"]
+know = ["It uses your own ChatGPT plan. WordPerch charges nothing.", "Only the person who installs it can use it for now, until OpenAI says how other people's accounts may run on a shared server."]
+sees = ["Your question and the passages it needs", "What you say, in live voice"]

@@ -1,0 +1,7 @@
+category = "OTHER"
+icon = "s3_storage"
+name = "S3 storage"
+summary = "Keeps encrypted copies of your backups away from home"
+gets = ["A copy of every new backup in Amazon S3 or a compatible storage service", "A way back if the server is lost"]
+know = ["You need a bucket and a key from your storage provider, who may charge for it.", "Set it up under Backups, in Copies elsewhere."]
+sees = ["Encrypted copies of the server's backups. Only your recovery key opens them."]

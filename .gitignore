@@ -1,0 +1,11 @@
+/target/
+**/target/
+**/build/
+**/.env*
+*.key
+*.pem
+*.wasm
+*.tgz
+*.tar*
+/result
+__pycache__/

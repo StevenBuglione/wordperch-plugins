@@ -1,0 +1,8 @@
+version = "2.8.0"
+api = "2.8"
+wit_sha256 = "988ec36793f1b5a61f98912424f6a9db8528e96d430db9b4d084e32be43135e3"
+rustc = "rustc 1.99.0 (b940084d7 2026-09-28) (built from a source tarball)"
+cargo = "cargo 1.99.0 (5f94df478 2026-08-27)"
+linker = "LLD 21.1.8"
+archive_sha256 = "7b76997c70942d4391370d58bb4efd3b76847be01429931292798da1604398d1"
+revision = "0a290ff215587853b643eeacce42f84bb302c5af"

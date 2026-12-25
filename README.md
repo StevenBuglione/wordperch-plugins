@@ -20,3 +20,17 @@ The [WordPerch project](https://github.com/users/StevenBuglione/projects/1) trac
 8. [Transfer all eleven plugin implementations and retire duplicate build paths](https://github.com/StevenBuglione/wordperch/issues/405)
 
 See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
+
+## Build without a server
+
+On Linux with Nix flakes, import the SDK once. The importer builds the archive from the exact upstream Git revision in [sdk.lock](sdk.lock) or accepts a copy of the same archive from offline media. It checks the digest before import. The code that runs in the build sandbox only needs this archive, the locked Nix toolchain and the source here.
+
+```bash
+tools/sdk
+nix build --offline .#sample
+nix build --offline --no-link --print-out-paths .#cli
+```
+
+For a disconnected build, prefetch the Nix inputs and toolchain on a connected machine and transfer their closure. Use `tools/sdk /media/archive/wordperch-plugin-sdk-2.8.0.tar.gz` instead of the first command. A fresh clone with a cold Nix store needs connectivity for the initial toolchain download.
+
+The sample builds a new provider using an isolated Cargo home and synthetic contract tests. Its output is `result/sample-provider.wasm`. It needs no Podman, running WordPerch server, account or signing key. This is a local development package. Building it never publishes a package or starts a native agent.

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+read_pin() {
+  sed -nE "s/^$1 = \"([^\"]+)\"$/\\1/p" sdk.lock
+}
+version=$(read_pin version)
+digest=$(read_pin archive_sha256)
+rev=$(read_pin revision)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $digest =~ ^[a-f0-9]{64}$ && $rev =~ ^[a-f0-9]{40}$ ]]
+name=wordperch-plugin-sdk-$version.tar.gz
+if (( $# == 0 )); then
+  source=$(nix build --no-link --print-out-paths "github:StevenBuglione/wordperch/$rev#wordperch-plugin-sdk")
+  archive=$source/$name
+elif (( $# == 1 )); then
+  archive=$1
+else
+  echo "Usage: tools/sdk [path/to/$name]" >&2
+  exit 2
+fi
+[[ ${archive##*/} == "$name" ]] || { echo "Expected $name" >&2; exit 1; }
+printf '%s  %s\n' "$digest" "$archive" | sha256sum -c -
+nix-store --add-fixed sha256 "$archive"

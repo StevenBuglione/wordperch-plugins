@@ -1,0 +1,7 @@
+category = "BOOK_DETAILS"
+icon = "wikipedia"
+name = "Wikipedia"
+summary = "Biographies and portraits of your authors"
+gets = ["A short biography on an author's page", "A portrait when its licence allows it, with the name of who made it", "The years an author was born and died"]
+know = ["It is free and needs no account.", "It needs Open Library, which finds out who your authors are.", "A large library fills in over about a day."]
+sees = ["The public numbers of your books' authors, which it sends to Wikipedia, Wikidata and Wikimedia Commons"]

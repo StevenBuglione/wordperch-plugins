@@ -31,8 +31,14 @@ nix build --offline .#sample
 nix build --offline --no-link --print-out-paths .#cli
 ```
 
-For a disconnected build, prefetch the Nix inputs and toolchain on a connected machine and transfer their closure. Use `tools/sdk /media/archive/wordperch-plugin-sdk-2.8.1.tar.gz` instead of the first command. A fresh clone with a cold Nix store needs connectivity for the initial toolchain download.
+For a disconnected build, prefetch the Nix inputs and toolchain on a connected machine and transfer their closure. Use `tools/sdk /media/archive/wordperch-plugin-sdk-2.8.2.tar.gz` instead of the first command. A fresh clone with a cold Nix store needs connectivity for the initial toolchain download.
 
 The sample builds a new provider using an isolated Cargo home and synthetic contract tests. Its output is `result/sample-provider.wasm`. It needs no Podman, running WordPerch server, account or signing key. This is a local development package. Building it never publishes a package or starts a native agent.
 
 [Rehearse a signed catalog on loopback](docs/local-registry.md) with the sample provider and disposable keys.
+
+## Wikipedia pilot
+
+The [original implementation and its history](https://github.com/StevenBuglione/wordperch/tree/75f1b8b1e/plugins/wikipedia) are in WordPerch. Core remains authoritative during this comparison. Run `nix build --offline .#plugin-wikipedia` to test and pack the independent source, or `nix build --offline .#shelf` to include the signed-catalog inputs. Compare the digest of `result/wikipedia.wasm` to the reviewed component before testing an update. The pilot matches the bundled component at SHA-256 `39cf289592c86d4d70a334cd5397a34e43e648af707abec3e1d6631f89f4d698`.
+
+The [isolated integration check](https://github.com/StevenBuglione/wordperch/blob/main/tests/integration/plugin_registry.py) takes the independent package via `WORDPERCH_TEST_WIKIPEDIA`. It generates a local test revision and disposable signing identities. Neither the revision nor those identities are for distribution.

@@ -51,6 +51,7 @@ Run `nix build --offline --no-link --print-build-logs .#validate` to check the r
 | [openlibrary](plugins/openlibrary) | 2.1.0 | Open Library | Wasm |
 | [wikipedia](plugins/wikipedia) | 1.0.0 | Wikipedia | Wasm |
 | [wordperch-music-files](plugins/wordperch-music-files) | 1.0.0 | Music files | Wasm |
+| [wordperch-video-files](plugins/wordperch-video-files) | 1.0.0 | Video files | Wasm |
 | [wordperch-kavita](plugins/wordperch-kavita) | 1.1.0 | Kavita | Wasm |
 | [s3-storage](plugins/s3-storage) | 1.0.1 | S3 storage | Wasm |
 | [wordperch-realtime](plugins/wordperch-realtime) | 1.1.0 | Your own voice service | Wasm |

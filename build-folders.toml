@@ -10,3 +10,4 @@
 "wordperch-opencode" = "harnesses/opencode"
 "wordperch-realtime" = "voice-agents/realtime"
 "wordperch-stump" = "stump"
+"wordperch-video-files" = "video-files"

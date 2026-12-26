@@ -1,9 +1,12 @@
 use wordperch_plugin::draft::video::{
-    ClipKind, FILE, FilePlace, Identifier, Item, Kind, Listed, Listing, MOST_LISTED, Section, Version, VideoFailure,
+    ClipKind, Description, Drawn, FILE, FilePlace, Identifier, Item, Kind, Listed, Listing, MOST_LISTED, Picture,
+    PictureKind, PicturePlace, Section, Version, VideoFailure,
 };
 use wordperch_plugin::folders;
 use wordperch_plugin::records::{self, Entry};
 
+use crate::about::{self, About};
+use crate::beside::{Shows, Side};
 use crate::files::{self, digest};
 use crate::items::{self, ITEMS, Kept, What};
 
@@ -56,27 +59,42 @@ const fn kinds(what: What) -> (Kind, Option<ClipKind>) {
     }
 }
 
+fn joined(own: Vec<(String, String)>, told: Vec<(String, String)>) -> Vec<Identifier> {
+    let mut out: Vec<Identifier> = Vec::new();
+    for (kind, value) in own.into_iter().chain(told) {
+        if out.iter().all(|known| known.kind != kind) {
+            out.push(Identifier { kind, value });
+        }
+    }
+    out
+}
+
 fn item(entry: &Entry) -> Option<Item> {
     let Listed { id, revision } = listed(entry);
     let kept: Kept = items::read(entry)?;
     let (kind, clip) = kinds(kept.what);
-    let identifiers = kept.identifiers.into_iter();
+    let (folder, _) = entry.order.split_once('/')?;
+    let about = kept
+        .about
+        .as_ref()
+        .map_or_else(About::default, |side| about::read(folder, side));
+    let identifiers = joined(kept.identifiers, about.identifiers);
     let versions = kept.files.into_iter();
     Some(Item {
         id,
         revision,
         kind,
-        title: kept.title,
+        title: about.title.unwrap_or(kept.title),
         sort_title: None,
         parent: kept.parent,
         number: kept.number,
         number_end: kept.last,
         clip,
-        year: kept.year,
+        year: kept.year.or(about.year),
         added_at: None,
-        section: entry.order.split_once('/').map(|(folder, _)| folder.to_owned()),
-        identifiers: identifiers.map(|(kind, value)| Identifier { kind, value }).collect(),
-        minimum_age: None,
+        section: Some(folder.to_owned()),
+        identifiers,
+        minimum_age: about.minimum_age,
         versions: versions
             .map(|id| Version {
                 id,
@@ -103,4 +121,52 @@ pub(crate) fn file(id: &str, version: &str) -> Result<FilePlace, VideoFailure> {
         path: file.path,
         stamp: file.stamp,
     })
+}
+
+fn kept(ids: &[String]) -> Vec<(Entry, Kept)> {
+    let found = ids.chunks(records::MOST_IDS).flat_map(|ids| records::get(ITEMS, ids));
+    found
+        .filter_map(|entry| items::read(&entry).map(|kept| (entry, kept)))
+        .collect()
+}
+
+pub(crate) fn details(ids: &[String]) -> Vec<Description> {
+    let told = kept(ids).into_iter().filter_map(|(entry, kept)| {
+        let (folder, _) = entry.order.split_once('/')?;
+        let about = about::read(folder, &kept.about?);
+        (about.summary.is_some() || !about.genres.is_empty()).then(|| Description {
+            id: entry.id.clone(),
+            summary: about.summary,
+            genres: about.genres,
+        })
+    });
+    told.collect()
+}
+
+fn picture(folder: &str, (shows, side): (Shows, Side)) -> Picture {
+    Picture {
+        kind: match shows {
+            Shows::Poster => PictureKind::Poster,
+            Shows::Backdrop => PictureKind::Backdrop,
+            Shows::Still => PictureKind::Still,
+        },
+        place: PicturePlace::File(FilePlace {
+            folder: folder.to_owned(),
+            path: side.path,
+            stamp: side.stamp,
+        }),
+    }
+}
+
+pub(crate) fn artwork(ids: &[String]) -> Vec<Drawn> {
+    let drawn = kept(ids).into_iter().filter_map(|(entry, kept)| {
+        let (folder, _) = entry.order.split_once('/')?;
+        let pictures = kept.pictures.into_iter().map(|one| picture(folder, one));
+        let pictures: Vec<Picture> = pictures.collect();
+        (!pictures.is_empty()).then(|| Drawn {
+            id: entry.id.clone(),
+            pictures,
+        })
+    });
+    drawn.collect()
 }

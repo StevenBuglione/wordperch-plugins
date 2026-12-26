@@ -4,12 +4,14 @@ use wordperch_plugin::folders::{self, Problem};
 use wordperch_plugin::records::{self, Change, Entry, Position};
 use wordperch_plugin::sha256;
 
+use crate::beside::{ABOUT, PICTURES, Side};
 use crate::look::Stopped;
 
 pub(crate) const FILES: &str = "files";
 pub(crate) const GONE: &str = "gone";
 const ENDINGS: [&str; 5] = ["mp4", "m4v", "mov", "webm", "mkv"];
 const MOST_FILES: usize = 10_000;
+const MOST_BESIDE: usize = 50_000;
 const MOST_GONE: usize = 2_000;
 const PAGE: u32 = 500;
 
@@ -98,16 +100,32 @@ fn hidden(path: &str) -> bool {
     path.split('/').any(|part| part.starts_with('.'))
 }
 
-fn walked(folder: &str) -> Result<Vec<(String, String)>, Stopped> {
-    let mut walk = folders::walk(folder, &ENDINGS)?;
-    let mut found = Vec::new();
+type Walked = (Vec<(String, String)>, Vec<Side>);
+
+fn is_video(path: &str) -> bool {
+    let ending = path.rsplit_once('.').map_or("", |(_, ending)| ending);
+    ENDINGS.iter().any(|known| ending.eq_ignore_ascii_case(known))
+}
+
+fn walked(folder: &str) -> Result<Walked, Stopped> {
+    let endings = [ENDINGS.as_slice(), PICTURES.as_slice(), &[ABOUT]].concat();
+    let mut walk = folders::walk(folder, &endings)?;
+    let (mut found, mut beside) = (Vec::new(), Vec::new());
     loop {
         let page = walk.next_files()?;
         if page.is_empty() {
-            return Ok(found);
+            return Ok((found, beside));
         }
-        let shown = page.into_iter().filter(|file| !hidden(&file.path));
-        found.extend(shown.map(|file| (file.path, file.stamp)));
+        for file in page.into_iter().filter(|file| !hidden(&file.path)) {
+            if is_video(&file.path) {
+                found.push((file.path, file.stamp));
+            } else if beside.len() < MOST_BESIDE {
+                beside.push(Side {
+                    path: file.path,
+                    stamp: file.stamp,
+                });
+            }
+        }
         if found.len() > MOST_FILES {
             return Err(Stopped::Folder(Problem::TooLarge));
         }
@@ -122,10 +140,17 @@ fn known_before(folder: &str, stamp: &str, lost: &mut Vec<File>) -> Option<Strin
     records::page(GONE, &prefix, None, 1).pop().map(|entry| entry.id)
 }
 
-pub(crate) fn update(folder: &str) -> Result<(Vec<File>, bool), Stopped> {
+#[derive(Debug)]
+pub(crate) struct Found {
+    pub(crate) files: Vec<File>,
+    pub(crate) beside: Vec<Side>,
+    pub(crate) differs: bool,
+}
+
+pub(crate) fn update(folder: &str) -> Result<Found, Stopped> {
     let prefix = format!("{folder}/");
     let before: Vec<File> = every(FILES, &prefix).filter_map(File::read).collect();
-    let found = walked(folder)?;
+    let (found, beside) = walked(folder)?;
     if found.is_empty() && !before.is_empty() {
         return Err(Stopped::Folder(Problem::Empty));
     }
@@ -179,7 +204,11 @@ pub(crate) fn update(folder: &str) -> Result<(Vec<File>, bool), Stopped> {
         .collect();
     write(&past)?;
     now.sort_unstable_by(|one, other| one.path.cmp(&other.path));
-    Ok((now, differs))
+    Ok(Found {
+        files: now,
+        beside,
+        differs,
+    })
 }
 
 pub(crate) fn with(ids: &[String]) -> Vec<File> {

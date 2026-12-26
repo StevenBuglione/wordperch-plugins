@@ -94,7 +94,7 @@ pub(crate) fn stem(path: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(stem, _)| stem)
 }
 
-fn year(text: &str) -> Option<u16> {
+pub(crate) fn year(text: &str) -> Option<u16> {
     let year = text.trim();
     (year.len() == 4)
         .then(|| year.parse().ok())
@@ -102,7 +102,7 @@ fn year(text: &str) -> Option<u16> {
         .filter(|year| (FIRST_FILM..=LAST_YEAR).contains(year))
 }
 
-fn identifier(tag: &str) -> Option<(String, String)> {
+pub(crate) fn identifier(tag: &str) -> Option<(String, String)> {
     let (kind, value) = tag.split_once(['-', '='])?;
     let (_, kind) = IDENTIFIERS
         .iter()

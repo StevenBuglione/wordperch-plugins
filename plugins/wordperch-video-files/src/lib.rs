@@ -1,3 +1,5 @@
+mod about;
+mod beside;
 mod files;
 mod items;
 mod look;
@@ -6,7 +8,9 @@ mod shelf;
 #[cfg(test)]
 mod tests;
 
-use wordperch_plugin::draft::video::{FilePlace, Item, Listing, Section, Video, VideoFailure, VideoFile};
+use wordperch_plugin::draft::video::{
+    Description, Drawn, FilePlace, Item, Listing, Section, Video, VideoArtwork, VideoDetails, VideoFailure, VideoFile,
+};
 use wordperch_plugin::{Contributions, Plugin, Schedule};
 
 const LOOK: &str = "look";
@@ -51,4 +55,16 @@ impl VideoFile for VideoFiles {
     }
 }
 
-wordperch_plugin::export!(VideoFiles, video, file);
+impl VideoDetails for VideoFiles {
+    fn details(&self, ids: &[String]) -> Result<Vec<Description>, VideoFailure> {
+        Ok(shelf::details(ids))
+    }
+}
+
+impl VideoArtwork for VideoFiles {
+    fn artwork(&self, ids: &[String]) -> Result<Vec<Drawn>, VideoFailure> {
+        Ok(shelf::artwork(ids))
+    }
+}
+
+wordperch_plugin::export!(VideoFiles, video, file, details, artwork);

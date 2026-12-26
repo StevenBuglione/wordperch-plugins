@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use wordperch_plugin::records::{self, Change, Entry};
 
+use crate::beside::{self, Beside, Looks, Shows, Side};
 use crate::files::{File, digest, every, write};
 use crate::names::{self, Extra, Name};
 
@@ -57,6 +58,10 @@ pub(crate) struct Kept {
     pub(crate) by: Vec<String>,
     #[serde(default)]
     pub(crate) places: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) pictures: Vec<(Shows, Side)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) about: Option<Side>,
 }
 
 impl Kept {
@@ -72,21 +77,33 @@ impl Kept {
             files: Vec::new(),
             by: Vec::new(),
             places: String::new(),
+            pictures: Vec::new(),
+            about: None,
+        }
+    }
+
+    fn looking(self, looks: Looks) -> Self {
+        Self {
+            pictures: looks.pictures,
+            about: looks.about,
+            ..self
         }
     }
 }
 
 struct Group<'a> {
     name: Name,
+    around: String,
     files: Vec<&'a File>,
     extras: Vec<(&'a File, Extra)>,
     seasons: BTreeMap<u32, Vec<(&'a File, names::Episode)>>,
 }
 
 impl Group<'_> {
-    const fn new(name: Name) -> Self {
+    const fn new(name: Name, around: String) -> Self {
         Self {
             name,
+            around,
             files: Vec::new(),
             extras: Vec::new(),
             seasons: BTreeMap::new(),
@@ -164,14 +181,18 @@ fn grouped(files: &[File]) -> Groups<'_> {
             let name = around
                 .last()
                 .map_or_else(|| names::name(&episode.series), |folder| names::name(folder));
-            let group = groups.entry(key.clone()).or_insert_with(|| Group::new(name));
+            let group = groups
+                .entry(key.clone())
+                .or_insert_with(|| Group::new(name, around.join("/")));
             group.seasons.entry(episode.season).or_default().push((file, episode));
             (key, around.join("/"))
         } else {
             let name = film_name(&folders, stem);
             let around = folders.join("/");
             let key = format!("film\0{around}\0{}", name.key());
-            let group = groups.entry(key.clone()).or_insert_with(|| Group::new(name.clone()));
+            let group = groups
+                .entry(key.clone())
+                .or_insert_with(|| Group::new(name.clone(), around.clone()));
             group.learn(&name);
             group.learn(&names::name(stem));
             group.files.push(file);
@@ -204,7 +225,8 @@ fn grouped(files: &[File]) -> Groups<'_> {
                 continue;
             };
             let key = format!("film\0{}\0{}", folders.join("/"), name.key());
-            groups.entry(key.clone()).or_insert_with(|| Group::new(name));
+            let around = folders.join("/");
+            groups.entry(key.clone()).or_insert_with(|| Group::new(name, around));
             key
         };
         if let Some(group) = groups.get_mut(&key) {
@@ -231,6 +253,7 @@ impl Ids {
 
 struct Made {
     ids: Ids,
+    beside: Beside,
     items: BTreeMap<String, Kept>,
 }
 
@@ -247,7 +270,8 @@ impl Made {
 
     fn series(&mut self, group: &Group<'_>) -> String {
         let all: Vec<&File> = group.seasons.values().flatten().map(|(file, _)| *file).collect();
-        let series = self.add(Kept::new(What::Series, group.name.clone()), &all, &[]);
+        let looks = self.beside.series(&group.around);
+        let series = self.add(Kept::new(What::Series, group.name.clone()).looking(looks), &all, &[]);
         for (season, episodes) in &group.seasons {
             let by: Vec<&File> = episodes.iter().map(|(file, _)| *file).collect();
             let kept = Kept {
@@ -255,7 +279,9 @@ impl Made {
                 number: Some(*season),
                 ..Kept::new(What::Season, group.name.clone())
             };
-            let season = self.add(without_identifiers(kept), &by, &[]);
+            let within = by.first().map_or("", |file| beside::folder(&file.path));
+            let looks = self.beside.season(&group.around, within, *season);
+            let season = self.add(without_identifiers(kept).looking(looks), &by, &[]);
             let mut numbered: BTreeMap<u32, Vec<&(&File, names::Episode)>> = BTreeMap::new();
             for one in episodes {
                 numbered.entry(one.1.number).or_default().push(one);
@@ -276,7 +302,8 @@ impl Made {
                     ..Kept::new(What::Episode, name)
                 };
                 let files: Vec<&File> = copies.iter().map(|(file, _)| *file).collect();
-                self.add(kept, &files, &files);
+                let looks = self.beside.episode(files.iter().map(|file| file.path.as_str()));
+                self.add(kept.looking(looks), &files, &files);
             }
         }
         series
@@ -290,19 +317,32 @@ fn without_identifiers(kept: Kept) -> Kept {
     }
 }
 
-fn made(files: &[File], before: BTreeMap<(What, String), String>) -> BTreeMap<String, Kept> {
+fn made(files: &[File], beside: Beside, before: BTreeMap<(What, String), String>) -> BTreeMap<String, Kept> {
     let mut made = Made {
         ids: Ids {
             before,
             used: BTreeSet::new(),
         },
+        beside,
         items: BTreeMap::new(),
     };
-    for group in grouped(files).values() {
+    let groups = grouped(files);
+    let mut inside: BTreeMap<&str, usize> = BTreeMap::new();
+    for group in groups.values() {
+        *inside.entry(&group.around).or_default() += 1;
+    }
+    for group in groups.values() {
         let owner = if group.seasons.is_empty() {
             let extras = group.extras.iter().map(|(file, _)| *file);
             let by: Vec<&File> = group.files.iter().copied().chain(extras).collect();
-            made.add(Kept::new(What::Film, group.name.clone()), &by, &group.files)
+            let alone = inside.get(group.around.as_str()) == Some(&1);
+            let paths = by.iter().map(|file| file.path.as_str());
+            let looks = made.beside.film(paths, &group.around, alone);
+            made.add(
+                Kept::new(What::Film, group.name.clone()).looking(looks),
+                &by,
+                &group.files,
+            )
         } else {
             made.series(group)
         };
@@ -326,7 +366,7 @@ pub(crate) fn read(entry: &Entry) -> Option<Kept> {
     serde_json::from_str(&entry.value).ok()
 }
 
-pub(crate) fn arrange(folder: &str, files: &[File]) -> Result<(), String> {
+pub(crate) fn arrange(folder: &str, files: &[File], beside: Vec<Side>) -> Result<(), String> {
     let prefix = format!("{folder}/");
     let held: BTreeMap<String, String> = every(ITEMS, &prefix).map(|entry| (entry.id, entry.value)).collect();
     let mut before = BTreeMap::new();
@@ -337,7 +377,7 @@ pub(crate) fn arrange(folder: &str, files: &[File]) -> Result<(), String> {
             .flat_map(|kept| kept.by.into_iter().map(move |file| (kept.what, file)));
         before.extend(kept.map(|key| (key, id.clone())));
     }
-    let now = made(files, before);
+    let now = made(files, Beside::new(beside), before);
     let mut changes: Vec<Change> = held
         .keys()
         .filter(|id| !now.contains_key(*id))
